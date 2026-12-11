@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SRT 字幕間隔修正器 Pro</title>
+    <style>
+        :root { --primary: #2563eb; --bg: #f8fafc; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: #1e293b; line-height: 1.6; padding: 20px; }
+        .container { max-width: 700px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); }
+        h2 { margin-top: 0; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
+        
+        .control-group { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; background: #f1f5f9; padding: 15px; border-radius: 8px; }
+        label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+        input[type="number"], input[type="file"] { width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; box-sizing: border-box; }
+        
+        .drop-zone { border: 2px dashed #cbd5e1; padding: 30px; text-align: center; border-radius: 8px; cursor: pointer; transition: 0.3s; margin-bottom: 20px; }
+        .drop-zone:hover { border-color: var(--primary); background: #eff6ff; }
+        
+        button { width: 100%; background: var(--primary); color: white; border: none; padding: 12px; border-radius: 6px; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        button:hover { background: #1d4ed8; }
+        button:disabled { background: #94a3b8; cursor: not-allowed; }
+        
+        #status { margin-top: 15px; font-size: 14px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🛠 SRT 字幕長度修正</h2>
+    
+    <div class="control-group">
+        <div>
+            <label>當字幕超過幾秒時 (s)：</label>
+            <input type="number" id="threshold" value="8" step="0.5" min="0.1">
+        </div>
+        <div>
+            <label>修正為結束前幾秒 (s)：</label>
+            <input type="number" id="reduceTo" value="7" step="0.5" min="0.1">
+        </div>
+    </div>
+
+    <div class="drop-zone" onclick="document.getElementById('fileInput').click()">
+        <p id="fileName">點擊或拖放 SRT 檔案至此</p>
+        <input type="file" id="fileInput" accept=".srt" style="display:none" onchange="handleFile(this)">
+    </div>
+
+    <button id="processBtn" onclick="processSrt()" disabled>開始轉換並下載</button>
+    <div id="status"></div>
+</div>
+
+<script>
+    let rawContent = "";
+    let originalFileName = "fixed_subtitle.srt";
+
+    function handleFile(input) {
+        const file = input.files[0];
+        if (!file) return;
+        
+        originalFileName = file.name.replace(".srt", "_fixed.srt");
+        document.getElementById('fileName').innerText = `已選取：${file.name}`;
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            rawContent = e.target.result;
+            document.getElementById('processBtn').disabled = false;
+            document.getElementById('status').innerText = "檔案讀取成功，請設定參數後點擊轉換。";
+        };
+        reader.readAsText(file);
+    }
+
+    function timeToMS(timeStr) {
+        const parts = timeStr.trim().split(/[:,]/);
+        if (parts.length < 4) return 0;
+        return (parseInt(parts[0]) * 3600000) + 
+               (parseInt(parts[1]) * 60000) + 
+               (parseInt(parts[2]) * 1000) + 
+               parseInt(parts[3]);
+    }
+
+    function msToTime(ms) {
+        if (ms < 0) ms = 0;
+        const h = Math.floor(ms / 3600000).toString().padStart(2, '0');
+        const m = Math.floor((ms % 3600000) / 60000).toString().padStart(2, '0');
+        const s = Math.floor((ms % 60000) / 1000).toString().padStart(2, '0');
+        const msPart = (ms % 1000).toString().padStart(3, '0');
+        return `${h}:${m}:${s},${msPart}`;
+    }
+
+    function processSrt() {
+        const thresholdMS = parseFloat(document.getElementById('threshold').value) * 1000;
+        const reduceToMS = parseFloat(document.getElementById('reduceTo').value) * 1000;
+
+        if (!rawContent) return;
+
+        // 使用正則表達式保留換行符號
+        const blocks = rawContent.split(/\r?\n\s*\r?\n/);
+        let count = 0;
+
+        const processedBlocks = blocks.map(block => {
+            const lines = block.split(/\r?\n/);
+            const timeLineIndex = lines.findIndex(l => l.includes(' --> '));
+            
+            if (timeLineIndex !== -1) {
+                const times = lines[timeLineIndex].split(' --> ');
+                let startMS = timeToMS(times[0]);
+                let endMS = timeToMS(times[1]);
+
+                if ((endMS - startMS) > thresholdMS) {
+                    startMS = endMS - reduceToMS;
+                    lines[timeLineIndex] = `${msToTime(startMS)} --> ${msToTime(endMS)}`;
+                    count++;
+                }
+            }
+            return lines.join('\n');
+        });
+
+        const result = processedBlocks.join('\n\n');
+        downloadSrt(result);
+        document.getElementById('status').innerText = `修正完成！共調整了 ${count} 處字幕。`;
+    }
+
+    function downloadSrt(content) {
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = originalFileName;
+        a.click();
+        window.URL.revokeObjectURL(url);
+    }
+</script>
+
+</body>
+</html>

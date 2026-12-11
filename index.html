@@ -1,135 +1,476 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SRT 字幕間隔修正器 Pro</title>
-    <style>
-        :root { --primary: #2563eb; --bg: #f8fafc; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: #1e293b; line-height: 1.6; padding: 20px; }
-        .container { max-width: 700px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); }
-        h2 { margin-top: 0; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
-        
-        .control-group { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; background: #f1f5f9; padding: 15px; border-radius: 8px; }
-        label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 5px; }
-        input[type="number"], input[type="file"] { width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; box-sizing: border-box; }
-        
-        .drop-zone { border: 2px dashed #cbd5e1; padding: 30px; text-align: center; border-radius: 8px; cursor: pointer; transition: 0.3s; margin-bottom: 20px; }
-        .drop-zone:hover { border-color: var(--primary); background: #eff6ff; }
-        
-        button { width: 100%; background: var(--primary); color: white; border: none; padding: 12px; border-radius: 6px; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s; }
-        button:hover { background: #1d4ed8; }
-        button:disabled { background: #94a3b8; cursor: not-allowed; }
-        
-        #status { margin-top: 15px; font-size: 14px; text-align: center; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SRT 字幕時間軸異常修正工具</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft JhengHei", sans-serif;
+    }
+    body {
+      background-color: #ffffff;
+      color: #222222;
+      margin: 0;
+      padding: 16px;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 20px;
+      margin: 0 0 12px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      background: #f8f9fa;
+      padding: 10px 12px;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      font-size: 14px;
+    }
+    .param-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    input[type="number"] {
+      width: 60px;
+      padding: 4px 6px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      text-align: center;
+      font-size: 14px;
+    }
+    input[type="file"] {
+      font-size: 13px;
+    }
+    button {
+      padding: 6px 14px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      background: #ffffff;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: background 0.15s;
+    }
+    button:hover {
+      background: #f0f0f0;
+    }
+    button.primary {
+      background: #0d6efd;
+      color: #ffffff;
+      border-color: #0d6efd;
+    }
+    button.primary:hover {
+      background: #0b5ed7;
+    }
+    button.success {
+      background: #198754;
+      color: #ffffff;
+      border-color: #198754;
+    }
+    button.success:hover {
+      background: #157347;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .status-bar {
+      font-size: 13px;
+      color: #444;
+      margin-bottom: 10px;
+      padding: 6px 10px;
+      background: #eef6ff;
+      border-left: 3px solid #0d6efd;
+      display: none;
+    }
+    .editor-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 768px) {
+      .editor-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .pane {
+      display: flex;
+      flex-direction: column;
+    }
+    .pane-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #444;
+    }
+    textarea {
+      width: 100%;
+      height: 360px;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-family: Consolas, Monaco, "Courier New", monospace;
+      font-size: 13px;
+      resize: vertical;
+      line-height: 1.4;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: #0d6efd;
+    }
+    .log-section {
+      border-top: 1px solid #e0e0e0;
+      padding-top: 12px;
+    }
+    .log-section h2 {
+      font-size: 15px;
+      margin: 0 0 8px 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      border: 1px solid #e0e0e0;
+      padding: 6px 8px;
+      text-align: left;
+    }
+    th {
+      background: #f8f9fa;
+      font-weight: 600;
+    }
+    .mono {
+      font-family: Consolas, Monaco, "Courier New", monospace;
+    }
+    .badge-warn {
+      display: inline-block;
+      background: #fff3cd;
+      color: #856404;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-size: 12px;
+      border: 1px solid #ffeeba;
+    }
+    .badge-ok {
+      display: inline-block;
+      background: #d1e7dd;
+      color: #0f5132;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-size: 12px;
+    }
+  </style>
 </head>
 <body>
 
 <div class="container">
-    <h2>🛠 SRT 字幕長度修正</h2>
+  <h1>SRT 字幕時間軸修正工具 (Whisper 提前出現修正)</h1>
+
+  <div class="toolbar">
+    <input type="file" id="fileInput" accept=".srt,.txt">
     
-    <div class="control-group">
-        <div>
-            <label>當字幕超過幾秒時 (s)：</label>
-            <input type="number" id="threshold" value="8" step="0.5" min="0.1">
-        </div>
-        <div>
-            <label>修正為結束前幾秒 (s)：</label>
-            <input type="number" id="reduceTo" value="7" step="0.5" min="0.1">
-        </div>
+    <div class="param-group">
+      <label for="maxDuration">單條超過</label>
+      <input type="number" id="maxDuration" value="8" min="1" step="0.5">
+      <span>秒時，改為結束前</span>
+      <input type="number" id="targetDuration" value="3" min="0.5" step="0.5">
+      <span>秒</span>
     </div>
 
-    <div class="drop-zone" onclick="document.getElementById('fileInput').click()">
-        <p id="fileName">點擊或拖放 SRT 檔案至此</p>
-        <input type="file" id="fileInput" accept=".srt" style="display:none" onchange="handleFile(this)">
-    </div>
+    <button class="primary" onclick="processSubtitles()">執行修正</button>
+    <button class="success" id="downloadBtn" onclick="downloadSrt()" disabled>下載修正後 SRT</button>
+    <button onclick="copyOutput()">複製結果</button>
+  </div>
 
-    <button id="processBtn" onclick="processSrt()" disabled>開始轉換並下載</button>
-    <div id="status"></div>
+  <div class="status-bar" id="statusBar"></div>
+
+  <div class="editor-grid">
+    <div class="pane">
+      <div class="pane-header">
+        <span>原始字幕內容 (可上傳檔案或直接貼上)</span>
+        <button style="padding: 2px 8px; font-size: 12px;" onclick="loadSample()">載入範例</button>
+      </div>
+      <textarea id="inputText" placeholder="請上傳 .srt 檔案，或直接在此貼上 SRT 字幕內容..."></textarea>
+    </div>
+    <div class="pane">
+      <div class="pane-header">
+        <span>修正後字幕內容</span>
+      </div>
+      <textarea id="outputText" readonly placeholder="點擊「執行修正」後將在此顯示結果..."></textarea>
+    </div>
+  </div>
+
+  <div class="log-section" id="logSection" style="display: none;">
+    <h2>修正明細紀錄</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 60px;">序號</th>
+          <th>原始時間軸 (時長)</th>
+          <th>修正後時間軸</th>
+          <th>字幕內容</th>
+          <th style="width: 150px;">狀態說明</th>
+        </tr>
+      </thead>
+      <tbody id="logBody"></tbody>
+    </table>
+  </div>
 </div>
 
 <script>
-    let rawContent = "";
-    let originalFileName = "fixed_subtitle.srt";
+  let currentFileName = "fixed_subtitle.srt";
 
-    function handleFile(input) {
-        const file = input.files[0];
-        if (!file) return;
-        
-        originalFileName = file.name.replace(".srt", "_fixed.srt");
-        document.getElementById('fileName').innerText = `已選取：${file.name}`;
-        
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            rawContent = e.target.result;
-            document.getElementById('processBtn').disabled = false;
-            document.getElementById('status').innerText = "檔案讀取成功，請設定參數後點擊轉換。";
-        };
-        reader.readAsText(file);
+  // 監聽檔案上傳
+  document.getElementById('fileInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // 保留原檔名並加上 _fixed
+    const dotIndex = file.name.lastIndexOf('.');
+    if (dotIndex !== -1) {
+      currentFileName = file.name.substring(0, dotIndex) + "_fixed" + file.name.substring(dotIndex);
+    } else {
+      currentFileName = file.name + "_fixed.srt";
     }
 
-    function timeToMS(timeStr) {
-        const parts = timeStr.trim().split(/[:,]/);
-        if (parts.length < 4) return 0;
-        return (parseInt(parts[0]) * 3600000) + 
-               (parseInt(parts[1]) * 60000) + 
-               (parseInt(parts[2]) * 1000) + 
-               parseInt(parts[3]);
+    const reader = new FileReader();
+    reader.onload = function(event) {
+      document.getElementById('inputText').value = event.target.result;
+      processSubtitles(); // 上傳後自動執行一次修正
+    };
+    reader.readAsText(file, 'UTF-8');
+  });
+
+  // 時間字串轉毫秒 (支援 00:02:07,989 或 00:02:07.989)
+  function timeToMs(timeStr) {
+    const match = timeStr.trim().match(/^(\d{1,2}):(\d{2}):(\d{2})[,.](\d{3})$/);
+    if (!match) return null;
+    const hours = parseInt(match[1], 10);
+    const minutes = parseInt(match[2], 10);
+    const seconds = parseInt(match[3], 10);
+    const ms = parseInt(match[4], 10);
+    return ((hours * 3600 + minutes * 60 + seconds) * 1000) + ms;
+  }
+
+  // 毫秒轉 SRT 時間字串 (00:04:16,519)
+  function msToTime(totalMs) {
+    if (totalMs < 0) totalMs = 0;
+    const hours = Math.floor(totalMs / 3600000);
+    const remainder1 = totalMs % 3600000;
+    const minutes = Math.floor(remainder1 / 60000);
+    const remainder2 = remainder1 % 60000;
+    const seconds = Math.floor(remainder2 / 1000);
+    const ms = Math.round(remainder2 % 1000);
+
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const pad3 = (n) => String(n).padStart(3, '0');
+    return `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)},${pad3(ms)}`;
+  }
+
+  // 主要處理邏輯
+  function processSubtitles() {
+    const rawText = document.getElementById('inputText').value;
+    if (!rawText.trim()) {
+      alert("請先上傳檔案或貼上字幕內容！");
+      return;
     }
 
-    function msToTime(ms) {
-        if (ms < 0) ms = 0;
-        const h = Math.floor(ms / 3600000).toString().padStart(2, '0');
-        const m = Math.floor((ms % 3600000) / 60000).toString().padStart(2, '0');
-        const s = Math.floor((ms % 60000) / 1000).toString().padStart(2, '0');
-        const msPart = (ms % 1000).toString().padStart(3, '0');
-        return `${h}:${m}:${s},${msPart}`;
-    }
+    const maxDurationMs = parseFloat(document.getElementById('maxDuration').value) * 1000;
+    const targetDurationMs = parseFloat(document.getElementById('targetDuration').value) * 1000;
 
-    function processSrt() {
-        const thresholdMS = parseFloat(document.getElementById('threshold').value) * 1000;
-        const reduceToMS = parseFloat(document.getElementById('reduceTo').value) * 1000;
+    // 統一換行符號並依空行切分區塊
+    const normalizedText = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    const blocks = normalizedText.trim().split(/\n\s*\n/);
 
-        if (!rawContent) return;
+    let prevEndMs = 0;
+    let fixedCount = 0;
+    let overlapCount = 0;
+    const outputBlocks = [];
+    const logs = [];
 
-        // 使用正則表達式保留換行符號
-        const blocks = rawContent.split(/\r?\n\s*\r?\n/);
-        let count = 0;
+    blocks.forEach((block, idx) => {
+      const lines = block.split('\n');
+      if (lines.length < 2) {
+        outputBlocks.push(block);
+        return;
+      }
 
-        const processedBlocks = blocks.map(block => {
-            const lines = block.split(/\r?\n/);
-            const timeLineIndex = lines.findIndex(l => l.includes(' --> '));
-            
-            if (timeLineIndex !== -1) {
-                const times = lines[timeLineIndex].split(' --> ');
-                let startMS = timeToMS(times[0]);
-                let endMS = timeToMS(times[1]);
+      // 尋找包含 "-->" 的時間軸行
+      let timeLineIndex = -1;
+      for (let i = 0; i < lines.length; i++) {
+        if (lines[i].includes('-->')) {
+          timeLineIndex = i;
+          break;
+        }
+      }
 
-                if ((endMS - startMS) > thresholdMS) {
-                    startMS = endMS - reduceToMS;
-                    lines[timeLineIndex] = `${msToTime(startMS)} --> ${msToTime(endMS)}`;
-                    count++;
-                }
-            }
-            return lines.join('\n');
+      if (timeLineIndex === -1) {
+        outputBlocks.push(block);
+        return;
+      }
+
+      const seqNum = timeLineIndex > 0 ? lines[timeLineIndex - 1].trim() : (idx + 1);
+      const timeParts = lines[timeLineIndex].split('-->');
+      const startStr = timeParts[0].trim();
+      const endStr = timeParts[1].trim();
+
+      const startMs = timeToMs(startStr);
+      const endMs = timeToMs(endStr);
+
+      if (startMs === null || endMs === null) {
+        outputBlocks.push(block);
+        return;
+      }
+
+      const durationMs = endMs - startMs;
+      const textContent = lines.slice(timeLineIndex + 1).join(' / ');
+      let newStartMs = startMs;
+      let isModified = false;
+      let isOverlapClamped = false;
+
+      // 規則 1：相差超過設定秒數 (預設 8 秒)
+      if (durationMs > maxDurationMs) {
+        isModified = true;
+        fixedCount++;
+
+        // 用後面時間軸減去設定秒數 (預設 3 秒) 當作前面時間
+        newStartMs = endMs - targetDurationMs;
+        if (newStartMs < 0) newStartMs = 0;
+
+        // 規則 2：如果減去以後跟前面字幕時間重疊，就用前面字幕的時間
+        if (idx > 0 && newStartMs < prevEndMs) {
+          // 確保不會超過自己本身的結束時間
+          newStartMs = Math.min(prevEndMs, endMs);
+          isOverlapClamped = true;
+          overlapCount++;
+        }
+      }
+
+      // 更新時間軸
+      if (isModified) {
+        const newStartStr = msToTime(newStartMs);
+        const newEndStr = msToTime(endMs);
+        lines[timeLineIndex] = `${newStartStr} --> ${newEndStr}`;
+
+        logs.push({
+          seq: seqNum,
+          oldTime: `${startStr} --> ${endStr} (${(durationMs / 1000).toFixed(2)}s)`,
+          newTime: `${newStartStr} --> ${newEndStr}`,
+          text: textContent,
+          overlap: isOverlapClamped
         });
+      }
 
-        const result = processedBlocks.join('\n\n');
-        downloadSrt(result);
-        document.getElementById('status').innerText = `修正完成！共調整了 ${count} 處字幕。`;
+      // 紀錄本條的結束時間供下一條比對防重疊
+      prevEndMs = endMs;
+      outputBlocks.push(lines.join('\n'));
+    });
+
+    const finalOutput = outputBlocks.join('\n\n') + '\n';
+    document.getElementById('outputText').value = finalOutput;
+    document.getElementById('downloadBtn').disabled = false;
+
+    // 更新狀態列
+    const statusBar = document.getElementById('statusBar');
+    statusBar.style.display = 'block';
+    statusBar.innerHTML = `處理完成！共檢查 <b>${blocks.length}</b> 條字幕，修正了 <b>${fixedCount}</b> 條異常時間軸（其中 <b>${overlapCount}</b> 條觸發防重疊對齊前一條結束時間）。`;
+
+    // 渲染明細表格
+    renderLogs(logs);
+  }
+
+  function renderLogs(logs) {
+    const logSection = document.getElementById('logSection');
+    const logBody = document.getElementById('logBody');
+    logBody.innerHTML = '';
+
+    if (logs.length === 0) {
+      logSection.style.display = 'none';
+      return;
     }
 
-    function downloadSrt(content) {
-        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = originalFileName;
-        a.click();
-        window.URL.revokeObjectURL(url);
-    }
+    logSection.style.display = 'block';
+    logs.forEach(item => {
+      const tr = document.createElement('tr');
+      const badge = item.overlap
+        ? `<span class="badge-warn">防重疊：已對齊前句</span>`
+        : `<span class="badge-ok">已調整為結束前 3 秒</span>`;
+
+      tr.innerHTML = `
+        <td class="mono">${item.seq}</td>
+        <td class="mono" style="color: #b02a37;">${item.oldTime}</td>
+        <td class="mono" style="color: #198754; font-weight: 600;">${item.newTime}</td>
+        <td>${escapeHtml(item.text)}</td>
+        <td>${badge}</td>
+      `;
+      logBody.appendChild(tr);
+    });
+  }
+
+  function downloadSrt() {
+    const content = document.getElementById('outputText').value;
+    if (!content) return;
+
+    // 加上 UTF-8 BOM 避免部分播放器或記事本開啟亂碼
+    const blob = new Blob(['\uFEFF' + content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = currentFileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function copyOutput() {
+    const output = document.getElementById('outputText');
+    if (!output.value) return;
+    output.select();
+    document.execCommand('copy');
+    alert("已複製修正後的字幕內容！");
+  }
+
+  function loadSample() {
+    document.getElementById('inputText').value = `23
+00:02:05,100 --> 00:02:07,500
+前面一句正常的字幕
+
+24
+00:02:07,989 --> 00:04:19,519
+說這個嗎
+
+25
+00:04:19,600 --> 00:04:30,000
+這句超過8秒，但減3秒會重疊到第24句的結束時間(04:19,519)`;
+    processSubtitles();
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g, "&amp;")
+              .replace(/</g, "&lt;")
+              .replace(/>/g, "&gt;")
+              .replace(/"/g, "&quot;");
+  }
 </script>
 
 </body>
-</html>
+</html>
